@@ -30,6 +30,13 @@
     transform: translateY(32px);
   }
 }
+/* Baki tombol 😀 naik sedikit dari tombolnya (gerak kurang: pudar-masuk). Posisinya translateY(-100%). */
+@keyframes baki-naik {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-100% + 8px));
+  }
+}
 /* Dipertahankan untuk kode yang masih memakai nama lama */
 @keyframes muncul {
   from {
@@ -331,7 +338,8 @@
   html:not([data-gerak='penuh']) .dialog,
   html:not([data-gerak='penuh']) .toast,
   html:not([data-gerak='penuh']) .lembar-obrolan,
-  html:not([data-gerak='penuh']) .pasang-melayang {
+  html:not([data-gerak='penuh']) .pasang-melayang,
+  html:not([data-gerak='penuh']) .baki-cepat {
     animation-name: pudar-masuk;
   }
   html:not([data-gerak='penuh']) *,
@@ -371,7 +379,8 @@ html[data-gerak='kurang'] .pemuat-kartu span {
 html[data-gerak='kurang'] .dialog,
 html[data-gerak='kurang'] .toast,
 html[data-gerak='kurang'] .lembar-obrolan,
-html[data-gerak='kurang'] .pasang-melayang {
+html[data-gerak='kurang'] .pasang-melayang,
+html[data-gerak='kurang'] .baki-cepat {
   animation-name: pudar-masuk;
 }
 html[data-gerak='kurang'] *,
@@ -384,7 +393,13 @@ html[data-gerak='kurang'] .waktu > div {
   transition-duration: 0.9s !important;
 }
 
-/* Hemat efek: matikan denyut dekoratif. */
+/* Hemat efek: matikan denyut dekoratif. Baki tombol 😀 muncul tanpa animasi, tombolnya tanpa bayangan. */
+html[data-efek='hemat'] .baki-cepat {
+  animation: none;
+}
+html[data-efek='hemat'] #ui > .tombol-cepat {
+  box-shadow: none;
+}
 html[data-efek='hemat'] .tombol-aksi button.utama::after,
 html[data-efek='hemat'] .pemuat-kartu span {
   animation: none;

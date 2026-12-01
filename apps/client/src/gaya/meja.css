@@ -516,6 +516,127 @@ html[data-penonton] #modal .info-kaldu {
 .lembar-obrolan .baki-obrolan {
   max-height: 42dvh;
 }
+/* ---------- Tombol 😀 celetukan/emoji (0.11.0, ui/celetukCepat.ts) ----------
+   Anak #ui (ikut inert saat ada jendela), di ujung kanan baris "Nama · skor" diriku. Kotaknya dari
+   tataMeja (area.tombolCepat, baris itu dicadangkan setinggi tombol), jadi tidak menutupi kartu. Tampak
+   40 px (HP lanskap pendek 32 px), target sentuh 44 px lewat ::before. Bakinya di atas tombol, rata
+   kanan, bisa digulir. Di bawah gelembung, coach mark tutorial, dan lembar obrolan. */
+#ui > .tombol-cepat {
+  position: fixed;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(18, 48, 31, 0.78);
+  box-shadow: var(--bayangan-2);
+  color: var(--teks);
+}
+#ui > .tombol-cepat[hidden] {
+  display: none;
+}
+/* Target sentuh 44 px berapa pun ukuran tampaknya (40 px, HP lanskap pendek 32 px). */
+#ui > .tombol-cepat::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 22px);
+  border-radius: 50%;
+}
+#ui > .tombol-cepat.aktif {
+  background: #2a2008;
+  border: 2px solid var(--emas);
+  color: var(--emas);
+}
+#ui > .baki-cepat {
+  position: fixed;
+  z-index: var(--z-palet);
+  width: min(316px, calc(100vw - 2 * var(--ruang-4)));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruang-2);
+  padding: var(--ruang-3);
+  border-radius: var(--radius-besar);
+  background: var(--panel-pekat);
+  border: 1px solid var(--garis);
+  box-shadow: var(--bayangan-3);
+  color: var(--teks);
+  transform: translateY(-100%);
+  outline: none;
+  animation: baki-naik var(--durasi-cepat) var(--ease-keluar);
+}
+/* Ekor penunjuk tombol 😀 (--ekor-kanan diatur celetukCepat.ts). */
+#ui > .baki-cepat::after {
+  content: '';
+  position: absolute;
+  right: var(--ekor-kanan, 14px);
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--panel-pekat);
+  border-right: 1px solid var(--garis);
+  border-bottom: 1px solid var(--garis);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.baki-cepat .isi-baki-cepat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ruang-2);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.baki-cepat .palet-celetukan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.baki-cepat .palet-celetukan button {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--ruang-3);
+  border-radius: var(--radius-pil);
+  font-size: var(--teks-sm);
+  overflow-wrap: anywhere;
+}
+.baki-cepat .palet-emoji {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.baki-cepat .palet-emoji button {
+  min-width: 0;
+  min-height: var(--sentuh);
+  padding: 0;
+  border-radius: var(--radius-sedang);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.baki-cepat button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.baki-cepat .buka-obrolan {
+  align-self: flex-end;
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--ruang-1);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--teks-emas);
+  font-size: var(--teks-sm);
+  font-weight: 650;
+}
+/* Jendela terbuka (#ui inert): baki langsung hilang, celetukCepat.ts menutupnya. */
+#ui[inert] > .baki-cepat {
+  display: none;
+}
+
 /* Tombol 💬 di bar atas + lencana jumlah pesan yang belum dibaca. */
 .bar-atas .tombol-obrolan {
   position: relative;

@@ -74,10 +74,12 @@ export interface ModelMeja {
   fokus?: string | null;
   /** Obrolan suara (0.9.0): ikon mic per kursi untuk lencana di panel lawan (lihat ModelTata.suara). */
   suara?: readonly (KeadaanMicTata | null)[];
+  /** Tombol 😀 celetukan/emoji di baris namaku (lihat ModelTata.tombolCepat). */
+  tombolCepat?: boolean;
 }
 
 /** Area meja yang bisa disorot (mis. oleh tutorial). */
-export type AreaMeja = 'deck' | 'buangan' | 'tangan' | 'kartuJadiSaya' | 'panel';
+export type AreaMeja = 'deck' | 'buangan' | 'tangan' | 'kartuJadiSaya' | 'tombolCepat' | 'panel';
 
 /** Kotak di layar dalam piksel CSS (relatif viewport). */
 export interface KotakLayar {
@@ -282,6 +284,12 @@ export class MejaScene extends Phaser.Scene {
     return jepit(minCss / 430, 1, 1.3) * (preferensi().ukuranTeks === 'besar' ? 1.15 : 1);
   }
 
+  /**
+   * Dipanggil sesudah tata letak dihitung ulang (pasang, ruang bar, ukuran layar, preferensi): kontrolMeja
+   * memindahkan elemen HTML yang menempel di meja (tombol 😀 di baris namaku) lewat kotakLayar().
+   */
+  saatTata: (() => void) | null = null;
+
   private tataUlang(transisi: boolean) {
     const W = this.scale.width;
     const H = this.scale.height;
@@ -291,6 +299,7 @@ export class MejaScene extends Phaser.Scene {
     this.transisi = this.transisi && transisi;
     this.nomorTata++;
     this.kotor = true;
+    this.saatTata?.();
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -333,7 +342,9 @@ export class MejaScene extends Phaser.Scene {
             ? a.tangan
             : area === 'kartuJadiSaya'
               ? a.kartuJadiSaya
-              : indeks === undefined
+              : area === 'tombolCepat'
+                ? a.tombolCepat
+                : indeks === undefined
                 ? undefined
                 : indeks === saya
                   ? a.tangan

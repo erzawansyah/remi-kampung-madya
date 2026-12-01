@@ -125,11 +125,50 @@ export interface OpsiPanelObrolan {
   idIsian: string;
 }
 
-/** Kerangka panel (tanpa pesan; pesan diisi pasangPanelObrolan lewat textContent). */
-export function htmlPanelObrolan(o: Pick<OpsiPanelObrolan, 'idIsian'>): string {
+/**
+ * Isi baki pesan cepat: semua celetukan (pil teks) lalu semua emoji (petak) dari DAFTAR_EMOTE, tidak ada
+ * yang lain. Dipakai baki 😊 di panel obrolan dan baki tombol 😀 di atas kartu tangan (ui/celetukCepat.ts).
+ * `judul` = judul bagian terlihat (panel obrolan); tanpa judul, tiap bagian diberi aria-label.
+ */
+export function htmlIsiBakiCepat(opsi: { judul: boolean }): string {
   const tombol = (e: string) => `<button type="button" class="cepat${apaEmoji(e) ? ' emoji' : ''}" data-emote="${esc(e)}">${esc(e)}</button>`;
   const emoji = DAFTAR_EMOTE.filter(apaEmoji);
   const celetukan = DAFTAR_EMOTE.filter((e) => !apaEmoji(e));
+  const label = (t: string) => (opsi.judul ? '' : ` role="group" aria-label="${esc(t)}"`);
+  return `
+      ${opsi.judul ? `<h3 class="judul-baki">${esc(TEKS_OBROLAN.celetukan)}</h3>` : ''}
+      <div class="palet-celetukan"${label(TEKS_OBROLAN.celetukan)}>${celetukan.map(tombol).join('')}</div>
+      ${opsi.judul ? `<h3 class="judul-baki">${esc(TEKS_OBROLAN.emoji)}</h3>` : ''}
+      <div class="palet-emoji"${label(TEKS_OBROLAN.emoji)}>${emoji.map(tombol).join('')}</div>`;
+}
+
+/** Sisa jeda kirim (ms) sebelum HP ini boleh mengirim pesan lagi; 0 = boleh sekarang. */
+export function sisaJedaKirim(obrolan: Obrolan, sekarang = Date.now()): number {
+  return Math.max(0, JEDA_KIRIM_OBROLAN_MS - (sekarang - obrolan.terakhirKirim));
+}
+
+/**
+ * Satu-satunya gerbang kirim obrolan (panel obrolan dan tombol 😀): sambungan belum siap = toast alasannya,
+ * terlalu cepat (< JEDA_KIRIM_OBROLAN_MS sejak kiriman terakhir) = toast "pelan-pelan". false = ditahan.
+ */
+export function kirimObrolan(obrolan: Obrolan, isi: string, opsi: Pick<OpsiPanelObrolan, 'kirim' | 'alasanTolak'>): boolean {
+  const alasan = opsi.alasanTolak?.() ?? '';
+  if (alasan) {
+    toast(alasan, true, 3500);
+    return false;
+  }
+  const sekarang = Date.now();
+  if (sisaJedaKirim(obrolan, sekarang) > 0) {
+    toast(TEKS_OBROLAN.pelan, true, 2000);
+    return false;
+  }
+  obrolan.terakhirKirim = sekarang;
+  opsi.kirim(isi);
+  return true;
+}
+
+/** Kerangka panel (tanpa pesan; pesan diisi pasangPanelObrolan lewat textContent). */
+export function htmlPanelObrolan(o: Pick<OpsiPanelObrolan, 'idIsian'>): string {
   const idBaki = `${o.idIsian}-baki`;
   return `
     <ol class="obrolan-daftar" tabindex="0" aria-label="${esc(TEKS_OBROLAN.labelDaftar)}"></ol>
@@ -138,11 +177,7 @@ export function htmlPanelObrolan(o: Pick<OpsiPanelObrolan, 'idIsian'>): string {
       <input type="text" id="${esc(o.idIsian)}" name="pesan" maxlength="${MAKS_ISIAN_PESAN}" placeholder="${esc(TEKS_OBROLAN.isian)}" aria-label="${esc(TEKS_OBROLAN.labelIsian)}" autocomplete="off" enterkeyhint="send" />
       <button type="submit" class="utama tombol-kirim" aria-label="${esc(TEKS_OBROLAN.kirim)}"><span aria-hidden="true">➤</span></button>
     </form>
-    <div class="obrolan-cepat baki-obrolan" id="${esc(idBaki)}" role="group" aria-label="${esc(TEKS_OBROLAN.labelCepat)}" hidden>
-      <h3 class="judul-baki">${esc(TEKS_OBROLAN.celetukan)}</h3>
-      <div class="palet-celetukan">${celetukan.map(tombol).join('')}</div>
-      <h3 class="judul-baki">${esc(TEKS_OBROLAN.emoji)}</h3>
-      <div class="palet-emoji">${emoji.map(tombol).join('')}</div>
+    <div class="obrolan-cepat baki-obrolan" id="${esc(idBaki)}" role="group" aria-label="${esc(TEKS_OBROLAN.labelCepat)}" hidden>${htmlIsiBakiCepat({ judul: true })}
     </div>`;
 }
 
@@ -289,21 +324,7 @@ export function pasangPanelObrolan(wadah: HTMLElement, opsi: OpsiPanelObrolan): 
   });
 
   /** Kirim satu isi; false kalau ditahan (sambungan belum siap atau terlalu cepat). */
-  const kirim = (isi: string): boolean => {
-    const alasan = opsi.alasanTolak?.() ?? '';
-    if (alasan) {
-      toast(alasan, true, 3500);
-      return false;
-    }
-    const sekarang = Date.now();
-    if (sekarang - obrolan.terakhirKirim < JEDA_KIRIM_OBROLAN_MS) {
-      toast(TEKS_OBROLAN.pelan, true, 2000);
-      return false;
-    }
-    obrolan.terakhirKirim = sekarang;
-    opsi.kirim(isi);
-    return true;
-  };
+  const kirim = (isi: string): boolean => kirimObrolan(obrolan, isi, opsi);
 
   // Pesan cepat dari baki: terkirim, baki dan lembar tetap terbuka (bisa nyeletuk lagi).
   wadah.querySelector('.baki-obrolan')?.addEventListener('click', (ev) => {

@@ -81,6 +81,7 @@ import { TEKS_TURUNKAN } from './konten/turunkan';
 import { TEKS_PENGINGAT_SUSUN } from './konten/susunAkhir';
 import { TEKS_OBROLAN, teksBelumDibaca, teksPeserta, teksSisaGiliran } from './konten/obrolan';
 import { htmlPanelObrolan, Obrolan, pasangPanelObrolan, type BarisObrolan, type PeristiwaObrolan } from './ui/obrolan';
+import { CeletukCepat } from './ui/celetukCepat';
 import type { KeadaanMic, SuaraLangsung } from './suaraLangsung';
 import { htmlTombolSuara, pasangTombolSuara } from './ui/suaraLangsung';
 import { simpan } from './penyimpanan';
@@ -589,6 +590,12 @@ export class KontrolMeja implements AksiAdegan {
   private modelTerakhir: ModelMeja | null = null;
   /** Lembar obrolan layar penuh yang sedang terbuka (null = tertutup). */
   private lembarObrolan: HTMLElement | null = null;
+  /**
+   * Tombol 😀 celetukan/emoji di baris namaku (0.11.0). Ada di mana pun obrolan meja ada (semua meja kecuali
+   * penonton, sama dengan tombol 💬); tersembunyi kalau tata letak tidak punya baris namaku.
+   */
+  private readonly cepat: CeletukCepat | null;
+  private readonly saatTata = () => this.posisikanCepat();
   /** Pelepas pendengar visualViewport lembar obrolan (bar tulis tetap di atas papan ketik HP). */
   private lepasViewportObrolan: (() => void) | null = null;
   private readonly elMinta: HTMLElement;
@@ -790,6 +797,19 @@ export class KontrolMeja implements AksiAdegan {
       if (b) this.tekanTombol(b.dataset.a!);
     });
     this.elPetunjuk.addEventListener('click', () => this.ketukPetunjuk());
+    // Penonton tidak ikut obrolan (#60): tanpa tombol 😀, sama dengan tombol 💬.
+    this.cepat = this.modePenonton
+      ? null
+      : new CeletukCepat({
+          akar,
+          obrolan: this.obrolan,
+          kirim: (isi) => this.app.kirim({ t: 'emote', isi }),
+          alasanTolak: () => this.alasanPutus(),
+          bukaObrolan: () => this.bukaObrolan(false),
+          tinggiAtas: () => this.elAtas.getBoundingClientRect().bottom,
+          saatKetuk: () => bunyi('klik'),
+        });
+    if (this.cepat) scene.saatTata = this.saatTata;
     this.elInfo.innerHTML = '<span class="info-jenis"></span><span class="info-putaran"></span>';
     if (!this.modePenonton && app.suara && app.jenis === 'online') {
       const suara = app.suara;
@@ -850,6 +870,8 @@ export class KontrolMeja implements AksiAdegan {
     this.lepasPanelObrolan = null;
     this.lepasViewportObrolan?.();
     this.lepasViewportObrolan = null;
+    this.cepat?.hancurkan();
+    if (this.scene.saatTata === this.saatTata) this.scene.saatTata = null;
     if (this.modePenonton) delete document.documentElement.dataset.penonton;
     this.elLapisanMinta.remove();
     this.antrian = [];
@@ -2193,9 +2215,11 @@ export class KontrolMeja implements AksiAdegan {
         : null,
       fokus: this.modusKeyboard ? this.fokus : null,
       ...this.modelSuara(info),
+      ...(this.cepat ? { tombolCepat: true } : {}),
     };
     this.modelTerakhir = model;
     this.scene.pasang(model, this);
+    this.posisikanCepat();
     this.aturDetak(model.kartukuDiAtas);
     this.tutorial?.perbarui(this.keadaanTutorial(st));
   }
@@ -2334,6 +2358,7 @@ export class KontrolMeja implements AksiAdegan {
     if (this.hancur || !this.view || !this.info) return;
     this.perbaruiWaktu();
     this.perbaruiLembarObrolan();
+    this.cepat?.periksa();
     // Cadangan kalau kabar koneksiBerubah() dari aplikasi terlewat: status berganti = tombol ikut berganti.
     if (this.perbaruiKoneksi()) {
       this.cekKunciKoneksi();
@@ -2592,6 +2617,14 @@ export class KontrolMeja implements AksiAdegan {
     if (this.penonton) return;
     // Jendela terbuka: keyboard milik jendela itu (dom.ts mengurus Tab/Escape).
     if (adaJendelaTerbuka()) return;
+    // Baki tombol 😀 terbuka: Esc menutupnya, pintasan meja lain mati selama itu.
+    if (this.cepat?.terbuka) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.cepat.tutup(true);
+      }
+      return;
+    }
     // Lembar obrolan menutupi meja: pintasan meja mati, Esc (juga dari isian pesan) menutup lembar.
     if (this.lembarObrolan) {
       if (e.key === 'Escape') {
@@ -2779,6 +2812,12 @@ export class KontrolMeja implements AksiAdegan {
 
   // ---------- emote ----------
 
+  /** Tombol 😀 mengikuti kotak baris namaku di kanvas (sesudah setiap tata letak, juga resize). */
+  private posisikanCepat() {
+    if (this.hancur || !this.cepat) return;
+    this.cepat.aturPosisi(this.modelTerakhir ? this.scene.kotakLayar('tombolCepat') : null);
+  }
+
   /**
    * Lembar obrolan layar penuh (0.8.0, menggantikan lembar kecil 0.7.0): kepala dengan tombol "‹ Meja",
    * judul, dan siapa saja di meja; isi obrolan bergelembung; bar tulis dengan baki 😊 di bawah. Bukan
@@ -2790,6 +2829,7 @@ export class KontrolMeja implements AksiAdegan {
   private bukaObrolan(dariKeyboard: boolean) {
     if (this.penonton) return;
     if (this.lembarObrolan) return this.tutupObrolan(dariKeyboard);
+    this.cepat?.tutup(false);
     const el = document.createElement('section');
     el.className = 'lembar-obrolan';
     el.setAttribute('role', 'dialog');
@@ -2825,6 +2865,7 @@ export class KontrolMeja implements AksiAdegan {
     this.aturViewportObrolan(el);
     this.elAtas.inert = true;
     this.elAksi.inert = true;
+    if (this.cepat) this.cepat.tombol.inert = true;
     this.belumDibaca = 0;
     this.aturLencanaObrolan();
     this.elAtas.querySelector('[data-a=obrolan]')?.setAttribute('aria-expanded', 'true');
@@ -2844,15 +2885,24 @@ export class KontrolMeja implements AksiAdegan {
     this.lembarObrolan = null;
     this.elAtas.inert = false;
     this.elAksi.inert = false;
+    if (this.cepat) this.cepat.tombol.inert = false;
     const b = this.elAtas.querySelector<HTMLElement>('[data-a=obrolan]');
     b?.setAttribute('aria-expanded', 'false');
     if (kembalikanFokus) b?.focus();
   }
 
-  /** Back di HP (main.ts): lembar obrolan yang terbuka ditutup dulu, meja tidak ditinggalkan. */
+  /**
+   * Back di HP (main.ts): baki tombol 😀 atau lembar obrolan yang terbuka ditutup dulu, meja tidak
+   * ditinggalkan.
+   */
   tutupObrolanTerbuka(): boolean {
     // Jendela di atasnya (popup joker, panel mentung, dialog) yang memegang Back, bukan lembar di bawahnya.
-    if (!this.lembarObrolan || this.hancur || adaJendelaTerbuka()) return false;
+    if (this.hancur || adaJendelaTerbuka()) return false;
+    if (this.cepat?.terbuka) {
+      this.cepat.tutup(true);
+      return true;
+    }
+    if (!this.lembarObrolan) return false;
     this.tutupObrolan(true);
     return true;
   }

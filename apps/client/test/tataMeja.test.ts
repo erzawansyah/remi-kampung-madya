@@ -41,6 +41,8 @@ import {
   MINI_RINGKAS_CSS,
   PENANDA_WARGA_KEDAI,
   ruangSorotTangan,
+  TOMBOL_CEPAT_CSS,
+  TOMBOL_CEPAT_PENDEK_CSS,
   type KartuTata,
   type Kotak,
   type ModelTata,
@@ -1762,4 +1764,87 @@ describe("label joker pengganti ('→rank') di kartu jadi kecil tidak saling men
       expect(salah).toEqual([]);
     });
   }
+});
+
+// ---------------------------------------------------------------------------------------------
+// Tombol 😀 celetukan/emoji di baris namaku (0.11.0)
+// ---------------------------------------------------------------------------------------------
+
+describe('tombol 😀 di baris namaku tidak menutupi apa pun', () => {
+  const LAYAR: (Layar & { bawahBesar: number })[] = [
+    ...MATRIKS,
+    { nama: 'HP 360×780', w: 360, h: 780, d: 2, bawah: 139, bawahBesar: 143 },
+  ];
+  for (const n of [2, 4, 6]) {
+    const asli = viewUntuk(permainan(n), 0);
+    const p0 = asli.putaran!;
+    const tanpaJadiku: ViewPemain = { ...asli, putaran: { ...p0, kartuJadi: p0.kartuJadi.map((kj, i) => (i === 0 ? [] : kj)) } };
+    const ramai: ViewPemain = { ...asli, putaran: { ...p0, kartuJadi: p0.kartuJadi.map((_, i) => kartuJadiBuatan(i, 4)) } };
+    const bu = p0.buangan.slice(-2).map((e) => e.kartu);
+    const mulung: ModelTata['mulung'] = { jumlah: bu.length, sisaPungutan: bu, idPaling: bu[0].id, kombinasi: [{ kartu: kartuTangan(3).map((kartu) => ({ kartu })) }] };
+    for (const layar of LAYAR) {
+      for (const besar of [false, true]) {
+        it(`${n} pemain, ${layar.nama}, teks ${besar ? 'besar' : 'normal'}`, () => {
+          const u = ukuran({ ...layar, teksBesar: besar, bawah: besar ? layar.bawahBesar : layar.bawah });
+          const salah: string[] = [];
+          for (const jumlah of [6, 9, 12]) {
+            const tangan = kartuTangan(jumlah);
+            // Kartu paling kanan dan paling kiri terpilih (terangkat ke arah baris namaku).
+            const dipilih = new Set([tangan[0].id, tangan[jumlah - 1].id]);
+            const varian: [string, ModelTata][] = [
+              ['awal', model(tanpaJadiku, { tangan, dipilih })],
+              ['kartu jadi ramai', model(ramai, { tangan, dipilih })],
+              ['menyusun mulung', model(ramai, { tangan, mulung })],
+            ];
+            for (const [nama, m] of varian) {
+              const t = hitungTataMeja({ ...m, tombolCepat: true }, u);
+              const tombol = t.area.tombolCepat;
+              const label = t.teks.find((x) => x.kunci === 'saya-nama');
+              // Tanpa baris namaku (panel diriku di HP lanskap yang sangat pendek): tanpa tombol.
+              if (!label) {
+                if (tombol) salah.push(`${nama}, ${jumlah}: tombol tanpa baris namaku`);
+                continue;
+              }
+              if (!tombol) {
+                salah.push(`${nama}, ${jumlah}: tombol tidak ada`);
+                continue;
+              }
+              const k = `${nama}, ${jumlah} kartu`;
+              const sisi = (u.W > u.H * 1.15 && u.W / u.d >= 640 && u.H / u.d < 560 ? TOMBOL_CEPAT_PENDEK_CSS : TOMBOL_CEPAT_CSS) * u.d;
+              if (Math.abs(tombol.w - sisi) > 0.5 || Math.abs(tombol.h - sisi) > 0.5) salah.push(`${k}: ukuran ${tombol.w / u.d}`);
+              if (tombol.y < u.atasCss * u.d || tombol.y + tombol.h > u.H - u.bawahCss * u.d || tombol.x + tombol.w > u.W) salah.push(`${k}: keluar batas`);
+              // Nama · skor berhenti sebelum tombol.
+              if (label.x + label.maks! > tombol.x + 0.5) salah.push(`${k}: label sampai ke tombol`);
+              // Tidak menimpa kartu apa pun (tangan termasuk yang terangkat, buangan, deck, kartu jadi, mulung) ...
+              for (const kt of t.kartu) {
+                const tinggi = kt.w * RASIO_KARTU;
+                const atas = kt.peran === 'tangan' ? atasTerlihat(kt) : kt.y - tinggi / 2;
+                const kotak = { x: kt.x - kt.w / 2, y: atas, w: kt.w, h: kt.y + tinggi / 2 - atas };
+                if (irisan(tombol, kotak) > 0.5) salah.push(`${k}: menimpa ${kt.kunci}`);
+              }
+              // ... maupun area meja. Kotak kartu jadiku di samping deck (HP lanskap pendek) menyisakan ruang
+              // label di bawah kartunya yang boleh dipakai; kartunya sendiri sudah diperiksa di atas.
+              const area: [string, Kotak | undefined][] = [
+                ['deck', t.area.deck],
+                ['buangan', t.area.buangan],
+                ['tangan', t.area.tangan],
+                ...[...t.area.panel.entries()].map(([pi, kp]) => [`panel ${pi}`, kp] as [string, Kotak]),
+              ];
+              for (const [na, a] of area) if (a && irisan(tombol, a) > 0.5) salah.push(`${k}: menimpa ${na}`);
+            }
+          }
+          expect(salah).toEqual([]);
+        });
+      }
+    }
+  }
+
+  it('tanpa tombolCepat (penonton, model lama) tata letaknya tetap', () => {
+    const v = viewUntuk(permainan(4), 0);
+    const u = ukuran(POTRET[1]);
+    const t = hitungTataMeja(model(v), u);
+    expect(t.area.tombolCepat).toBeUndefined();
+    const label = t.teks.find((x) => x.kunci === 'saya-nama')!;
+    expect(label.maks).toBeCloseTo(t.area.tangan!.w, 5);
+  });
 });
