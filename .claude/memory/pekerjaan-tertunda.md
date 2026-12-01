@@ -1,6 +1,6 @@
 # Pekerjaan tertunda
 
-Diperbarui: 27 Nov 2026. Hapus butir yang sudah selesai, tambahkan yang baru.
+Diperbarui: 1 Des 2026. Hapus butir yang sudah selesai, tambahkan yang baru.
 
 ## Latar
 
@@ -17,6 +17,8 @@ Batch 14 Okt 2026 (level warga kedai Jago dan Suhu, 12 nama warga kedai baru, bu
 - **Rilis F = 0.6.0** (nonton #60, waktu giliran 45 detik #61): PR #11 di-merge pemilik (`a45d806`). Dicek dari luar 25 Nov 2026: `/healthz` = `"versi":"0.6.0","sha":"h-1d538a2"`. Usulan Notion "Live Streaming" dan "Waktu giliran" sudah berstatus Tayang.
 
 ## Belum selesai
+
+0000000001. **0.11.0 (1 Des 2026, belum di-merge):** tombol 😀 celetukan/emoji di atas kartu tangan (mockup Shortcut/ShortcutBuka disetujui pemilik, "gas"). Baris namaku dibuat setinggi tombol (40 px), jadi kartu tangan di HP potret ±5% lebih kecil; di HP lanskap pendek tombolnya 32 px. Ketuk di luar baki menutupnya dan ketukannya tetap diteruskan (mis. memilih kartu). Tunggu tinjauan screenshot pemilik sebelum merge; sesudah tayang coba di HP sungguhan (jempol kanan, teks besar).
 
 000. **Rilis 0.7.0 tayang 25 Nov 2026:** PR #12 di-merge (`8c716ce`, atas perintah pemilik "merge"), `/healthz` = `"versi":"0.7.0","sha":"h-8009ccf"`, `/api/peringkat` masih array. Tag `v0.7.0` belum dipasang (pemilik, lewat GitHub Releases). Isi: chat (Obrolan), acak urutan duduk (#62), Turunkan tanpa bocor joker (#63), pengingat sebelum Selesai di susun akhir (#64), ikon "?", perapian teks/Bantuan/Catatan perubahan, kompetisi disembunyikan ("Segera hadir"). Sesudah tayang: coba chat dan acak duduk dari dua HP sungguhan.
    - Dua celah #63 sengaja dibiarkan pemilik ("dibiarkan dulu"): rancangan mulung (Jadikan) dan label dua kartu terakhir. Cara menutupnya di `docs/keputusan-pemilik.md` #63.
@@ -78,4 +80,5 @@ Batch 14 Okt 2026 (level warga kedai Jago dan Suhu, 12 nama warga kedai baru, bu
 - Pemilik sudah menanggapi (16 Okt 2026): bunyi dramatis dan bunyi pentung joker "kayaknya sudah oke"; gaya Jago/Suhu yang menahan kartu jadi disetujui; Aturan Terbuka #20–#23 sesuai bawaan.
 
 ## Usulan kecil yang belum diputuskan
-- Shortcut celetukan/emoji (0.8.0 memindahkannya ke dalam obrolan 😊): usul tombol 😀 kecil melayang di atas kartu tangan sebaris "Nama · skor" (bar aksi tidak menyempit), baki kecil sekali ketuk kirim. Pemilik bilang "boleh" tapi bertanya soal sempit; belum "gas".
+
+(Kosong. Shortcut celetukan/emoji sudah dikerjakan, lihat butir 0.11.0 di atas.)

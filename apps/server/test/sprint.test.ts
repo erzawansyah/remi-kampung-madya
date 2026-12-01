@@ -475,7 +475,9 @@ describe('papan hanya sprint mode baru (0.10.3, keputusan pemilik 27 Nov 2026)',
   it('baris tanpa penanda dari server lama (rollback) yang cocok dengan sprint ber-token dikenali saat dibuka dan sebelum digulung', () => {
     const path = dbBaru();
     const db = new DatabaseSync(path);
-    const r = bukaRiwayat(db);
+    // Jam tetap di minggu SENIN: dengan jam sungguhan, sesudah minggu itu lewat barisnya sudah digulung saat dibuka.
+    const jam = { sekarang: () => SENIN + 2 * HARI };
+    const r = bukaRiwayat(db, jam);
     const MULAI = SENIN + 1000;
     db.prepare(
       `INSERT INTO sprint_simpanan (token_hash, kode, minggu, data, dibuat_pada, diperbarui_pada) VALUES ('h1', 'TOKA1', ?, ?, ?, ?)`,
@@ -487,7 +489,7 @@ describe('papan hanya sprint mode baru (0.10.3, keputusan pemilik 27 Nov 2026)',
     lama.run('TOKA1', MULAI, 1, SENIN + HARI);
     lama.run('TOKA1', MULAI + 1, 1, SENIN + HARI); // kode sama, meja lain (waktu mulai beda)
     r.tutup();
-    const r2 = bukaRiwayat(db);
+    const r2 = bukaRiwayat(db, jam);
     expect(db.prepare('SELECT mulai_pada, lanjut FROM sprint_putaran ORDER BY id').all().map((x) => ({ ...x }))).toEqual([
       { mulai_pada: MULAI, lanjut: 1 },
       { mulai_pada: MULAI + 1, lanjut: null },

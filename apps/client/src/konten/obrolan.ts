@@ -1,5 +1,5 @@
-// Teks obrolan di lobi dan meja (0.7.0). Satu sumber untuk panel lobi, lembar obrolan di meja, dan
-// tombol 💬 di bar atas. Tidak pernah menyebut kartu siapa pun.
+// Teks obrolan di lobi dan meja (0.7.0). Satu sumber untuk panel lobi, lembar obrolan di meja,
+// tombol 💬 di bar atas, dan tombol 😀 di atas kartu tangan (0.11.0). Tidak pernah menyebut kartu siapa pun.
 
 export const TEKS_OBROLAN = {
   judul: 'Obrolan',
@@ -28,11 +28,15 @@ export const TEKS_OBROLAN = {
   labelKembali: 'Kembali ke meja',
   /** Spanduk kuning selama giliranku dan lembar obrolan terbuka. */
   giliran: 'Giliranmu! Ketuk untuk kembali ke meja',
-  /** Tombol 😊 pembuka baki celetukan dan emoji. */
+  /** Tombol 😊 pembuka baki celetukan dan emoji (juga tombol 😀 di atas kartu tangan). */
   labelBaki: 'Celetukan dan emoji',
   /** Judul bagian di baki. */
   celetukan: 'Celetukan',
   emoji: 'Emoji',
+  /** Tombol 😀 di atas kartu tangan (0.11.0): aria-label saat bakinya terbuka (tertutup: labelBaki). */
+  tutupCepat: 'Tutup celetukan dan emoji',
+  /** Tautan di bawah baki tombol 😀: buka lembar obrolan. */
+  bukaObrolan: 'Buka obrolan',
 } as const;
 
 /** Sisa waktu giliran di spanduk lembar obrolan: "32 dtk". */

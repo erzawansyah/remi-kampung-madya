@@ -6,6 +6,19 @@ Tiap versi dibagi dua: **Untuk pemain** (yang terasa waktu main) dan **Teknis** 
 
 ## [Belum dirilis]
 
+## [0.11.0] - 2026-12-01
+
+### Untuk pemain
+
+#### Ditambahkan
+
+- Tombol 😀 kecil di atas kartu tangan, sebaris dengan namamu: celetukan dan emoji sekali ketuk, tanpa buka Obrolan. Semua celetukan dan emoji ada di situ; ketuk di luar, Back, atau Esc buat menutupnya.
+
+### Teknis
+
+- `ui/celetukCepat.ts` (`CeletukCepat`): tombol di `#ui` yang menempel di `area.tombolCepat` (`tataMeja.ts`, `ModelTata.tombolCepat` mencadangkan baris namaku setinggi tombol: 40 px, HP lanskap pendek 32 px; tidak ada di panel diriku). `MejaScene.saatTata` memberi tahu tiap tata ulang. Isi baki dan gerbang kirim dipakai bersama baki 😊 obrolan (`htmlIsiBakiCepat()`, `kirimObrolan()`, `sisaJedaKirim()` di `ui/obrolan.ts`), jadi jeda 1,2 detik dan pesan "sambungan belum siap" sama. Penonton tanpa tombol.
+- Test rollback papan sprint (`apps/server/test/sprint.test.ts`) memakai jam tetap: dengan jam sungguhan ia gagal sejak minggu WIB 23 Nov 2026 lewat (barisnya sudah digulung saat database dibuka).
+
 ## [0.10.4] - 2026-11-27
 
 ### Untuk pemain

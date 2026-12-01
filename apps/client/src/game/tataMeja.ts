@@ -54,7 +54,17 @@ export interface ModelTata {
    * dari tingkat suara (SuaraLangsung), tidak pernah dari keadaan permainan. Tidak ada = tanpa ikon.
    */
   suara?: readonly (KeadaanMicTata | null)[];
+  /**
+   * Tombol 😀 celetukan/emoji (0.11.0, ui/celetukCepat.ts) di ujung kanan baris "Nama · skor" diriku: baris itu
+   * dibuat setinggi tombolnya (TOMBOL_CEPAT_CSS) dan namaku tidak boleh menimpanya. Kotaknya di area.tombolCepat.
+   */
+  tombolCepat?: boolean;
 }
+
+/** Ukuran tombol 😀 di baris namaku (px CSS); target sentuhnya diperluas sampai 44 px di CSS. */
+export const TOMBOL_CEPAT_CSS = 40;
+/** HP lanskap pendek: tinggi layar paling sempit, tombolnya lebih kecil supaya kartu tidak ikut mengecil. */
+export const TOMBOL_CEPAT_PENDEK_CSS = 32;
 
 export type KeadaanMicTata = 'bicara' | 'nyala' | 'mati' | 'lemah';
 
@@ -167,6 +177,8 @@ export interface TataMeja {
     lepasBuangan?: Kotak;
     tangan?: Kotak;
     kartuJadiSaya?: Kotak;
+    /** Tombol 😀 di ujung kanan baris namaku (hanya kalau ModelTata.tombolCepat dan ada baris itu). */
+    tombolCepat?: Kotak;
     panel: Map<number, Kotak>;
   };
   /** Kotak yang disorot sebagai "giliran sekarang": panel lawan, atau area tanganku. */
@@ -424,8 +436,13 @@ function hitungTata(m: ModelTata | null, u: UkuranLayar, pilihanMulung: PilihanM
   const jumlahSisi = (sisi: 'kiri' | 'kanan') => susunanSisi.filter((x) => x === sisi).length + (panelSaya && sisi === 'kanan' ? 1 : 0);
   /** Nama yang harus muat di kepala panel samping: lawan, ditambah namaku kalau ada panel diriku. */
   const namaSamping = panelSaya ? [saya] : [];
-  /** Tinggi baris label diriku (nama · skor) di atas kartu jadiku/tangan; dengan panel diriku tidak ada baris ini. */
-  const hLabel = panelSaya ? 0 : hTeks;
+  /**
+   * Tinggi baris label diriku (nama · skor) di atas kartu jadiku/tangan; dengan panel diriku tidak ada baris ini.
+   * Dengan tombol 😀 barisnya setinggi tombol, supaya tombol tidak menutupi kartu, tumpukan tengah, atau mulung.
+   */
+  const adaTombolCepat = !!m.tombolCepat && !panelSaya;
+  const sisiTombolCepat = (lanskap && pendek ? TOMBOL_CEPAT_PENDEK_CSS : TOMBOL_CEPAT_CSS) * d;
+  const hLabel = panelSaya ? 0 : adaTombolCepat ? Math.max(hTeks, sisiTombolCepat) : hTeks;
 
   // ---- panel samping ----
   // Panel samping yang pendek (HP lanskap) memakai kepala sebaris ringkas (nama · info). Supaya nama lawan
@@ -795,16 +812,20 @@ function hitungTata(m: ModelTata | null, u: UkuranLayar, pilihanMulung: PilihanM
 
   // Label diriku + giliran.
   const giliranSaya = v.status === 'susunAkhir' ? !p.selesaiSusun[saya] : p.giliran === saya && v.status === 'putaranBerjalan';
+  // Tombol 😀: ujung kanan baris label, namaku tidak boleh sampai ke bawahnya.
+  const lebarTombolCepat = adaTombolCepat ? sisiTombolCepat + 8 * d : 0;
+  if (adaTombolCepat)
+    t.area.tombolCepat = { x: kx1 - sisiTombolCepat, y: yLabel + (hLabel - sisiTombolCepat) / 2, w: sisiTombolCepat, h: sisiTombolCepat };
   if (!panelSaya)
     t.teks.push({
       kunci: 'saya-nama',
       x: kx0 + 2 * d,
-      y: yLabel + 2 * d,
+      y: yLabel + (hLabel - hTeks) / 2 + 2 * d,
       isi: `${v.pemain[saya]?.nama ?? ''} · ${angkaSkorKanvas(v.skor[saya] ?? 0)}${giliranSaya ? '  ·  giliranmu' : ''}`,
       ukuran: 13,
       warna: giliranSaya ? 'emas' : 'redup',
       tebal: giliranSaya,
-      maks: lebarKolom,
+      maks: lebarKolom - lebarTombolCepat,
     });
   if (mulungTengah || panelSaya) {
     // Kartu jadiku sudah digambar ringkas di baris tengah, atau di panel diriku.

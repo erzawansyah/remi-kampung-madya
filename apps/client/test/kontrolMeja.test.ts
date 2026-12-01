@@ -40,9 +40,10 @@ import {
   type GameState,
   type ViewPemain,
 } from '@remi/engine';
-import { awalMingguWib, MAKS_PESAN, PENGATURAN_BAWAAN, rapikanPesan, type InfoMeja, type PesanKlien } from '@remi/meja';
+import { awalMingguWib, DAFTAR_EMOTE, MAKS_PESAN, PENGATURAN_BAWAAN, rapikanPesan, type InfoMeja, type PesanKlien } from '@remi/meja';
 import { sprintBisaDilanjut } from '../src/ui/sprint';
-import { MAKS_ISIAN_PESAN, Obrolan } from '../src/ui/obrolan';
+import { JEDA_KIRIM_OBROLAN_MS, MAKS_ISIAN_PESAN, Obrolan } from '../src/ui/obrolan';
+import { TEKS_OBROLAN } from '../src/konten/obrolan';
 import { ctx, id, kartuJadi, semuaSelesaiSusun, skenario, spek, type Skenario } from '../../../packages/engine/test/bantu';
 
 vi.mock('../src/efek/suara', () => ({ bunyi: vi.fn(), getar: vi.fn() }));
@@ -136,7 +137,7 @@ function scenePalsu(): ScenePalsu {
         }
         if (metode === 'tolak') return void tolak.push(args[0] as string);
         if (metode === 'aturRuang') return void ruang.push([args[0] as number, args[1] as number]);
-        if (metode === 'kotakLayar') return null;
+        if (metode === 'kotakLayar') return ganti.kotakLayar ? ganti.kotakLayar(...args) : null;
         if (metode.startsWith('posisi')) return titik;
         panggil.push(metode);
         if (ganti[metode]) return ganti[metode](...args);
@@ -4505,5 +4506,209 @@ describe('bar waktu giliran: jam HP vs server (langkah 8)', () => {
     const g = satuGiliran(permainanGiliranku());
     meja = mejaOnline(g, { ...batas, diambilAlihBot: true }).m;
     expect(tersembunyi(meja)).toBe(false);
+  });
+});
+
+// ---------- tombol 😀 celetukan/emoji di baris namaku (0.11.0) ----------
+
+describe('tombol 😀 celetukan dan emoji di atas kartu tangan (0.11.0)', () => {
+  const KOTAK = { x: 300, y: 500, w: 40, h: 40 };
+  /** Meja uji dengan kotak tombol dari "tata letak" (scene palsu); tanpa kotak = tidak ada baris namaku. */
+  const siapkan = (appUbah: Partial<AppUntukMeja> = {}, kotak: typeof KOTAK | null = KOTAK) => {
+    const g = permainanGiliranku();
+    const m = new MejaUji(g, {}, appUbah);
+    m.sp.ganti.kotakLayar = (area) => (area === 'tombolCepat' ? kotak : null);
+    // Render ulang supaya posisi dari kotak di atas terpakai (MejaUji sudah merender sekali di konstruktor).
+    m.kontrol.perbarui(m.info, m.view());
+    return m;
+  };
+  const tombol = () => meja!.akar.querySelector<HTMLButtonElement>('.tombol-cepat');
+  const baki = () => meja!.akar.querySelector<HTMLElement>('.baki-cepat');
+  const emote = () => meja!.terkirim.filter((p) => p.t === 'emote');
+  const pesanToast = () => [...document.querySelectorAll('#toast .toast')].map((t) => t.textContent);
+
+  beforeEach(() => {
+    if (!document.getElementById('toast')) {
+      const t = document.createElement('div');
+      t.id = 'toast';
+      document.body.appendChild(t);
+    }
+    document.getElementById('toast')!.replaceChildren();
+  });
+
+  it('pemain (offline dan online): tombol bulat di kotak baris namaku, tata letak diberi tahu (tombolCepat)', () => {
+    for (const jenis of ['offline', 'online'] as const) {
+      meja = siapkan(jenis === 'online' ? { jenis, statusKoneksi: () => 'tersambung', nomorSambungan: () => 1 } : {});
+      const b = tombol()!;
+      expect(b.hidden).toBe(false);
+      expect(b.style.left).toBe('300px');
+      expect(b.style.top).toBe('500px');
+      expect(b.style.width).toBe('40px');
+      expect(b.getAttribute('aria-label')).toBe(TEKS_OBROLAN.labelBaki);
+      expect(b.getAttribute('aria-expanded')).toBe('false');
+      // Bukan [data-a=...]: tidak ikut deret tombol bar atas/bar aksi.
+      expect(b.dataset.a).toBeUndefined();
+      expect(meja.sp.model()!.tombolCepat).toBe(true);
+      meja.hancurkan();
+      meja = null;
+    }
+  });
+
+  it('tanpa baris namaku (kotak tidak ada): tombol disembunyikan', () => {
+    meja = siapkan({}, null);
+    expect(tombol()!.hidden).toBe(true);
+  });
+
+  it('penonton (#60): tidak ada tombol 😀, tata letak tidak mencadangkan barisnya', () => {
+    meja = siapkan({ jenis: 'online', penonton: true });
+    expect(tombol()).toBeNull();
+    expect(meja.sp.model()!.tombolCepat).toBeUndefined();
+  });
+
+  it('diketuk: baki berisi SEMUA celetukan lalu SEMUA emoji DAFTAR_EMOTE (sama dengan baki obrolan), teks apa adanya', () => {
+    meja = siapkan();
+    tombol()!.click();
+    const el = baki()!;
+    expect(el.getAttribute('role')).toBe('dialog');
+    expect(tombol()!.getAttribute('aria-expanded')).toBe('true');
+    expect(tombol()!.getAttribute('aria-label')).toBe(TEKS_OBROLAN.tutupCepat);
+    const isi = [...el.querySelectorAll<HTMLButtonElement>('[data-emote]')];
+    const celetukan = DAFTAR_EMOTE.filter((e) => !/\p{Extended_Pictographic}/u.test(e));
+    const emoji = DAFTAR_EMOTE.filter((e) => /\p{Extended_Pictographic}/u.test(e));
+    expect(isi.map((b) => b.textContent)).toEqual([...celetukan, ...emoji]);
+    expect([...el.querySelectorAll('.palet-celetukan button')].map((b) => b.textContent)).toEqual(celetukan);
+    expect([...el.querySelectorAll('.palet-emoji button')].map((b) => b.textContent)).toEqual(emoji);
+    for (const b of isi) {
+      expect(b.dataset.emote).toBe(b.textContent);
+      expect(b.children).toHaveLength(0);
+    }
+    // Sama persis dengan baki 😊 di lembar obrolan.
+    tombol()!.click();
+    (meja.akar.querySelector('[data-a=obrolan]') as HTMLElement).click();
+    const bakiObrolan = [...meja.akar.querySelectorAll<HTMLElement>('.lembar-obrolan [data-emote]')].map((b) => b.dataset.emote);
+    expect(bakiObrolan).toEqual(isi.map((b) => b.dataset.emote));
+  });
+
+  it('satu ketukan = pesan emote yang sama dengan obrolan, baki tertutup, fokus kembali ke tombol', () => {
+    meja = siapkan();
+    tombol()!.click();
+    (baki()!.querySelector('[data-emote="Gedein!"]') as HTMLElement).click();
+    expect(emote()).toEqual([{ t: 'emote', isi: 'Gedein!' }]);
+    expect(baki()).toBeNull();
+    expect(tombol()!.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(tombol());
+  });
+
+  it('jeda kirim bersama obrolan: dibuka lagi < 1,2 detik = tombol pesan mati, lalu hidup lagi; lembar obrolan ikut menahan', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    try {
+      meja = siapkan();
+      tombol()!.click();
+      (baki()!.querySelector('[data-emote="😂"]') as HTMLElement).click();
+      tombol()!.click();
+      const tombolPesan = [...baki()!.querySelectorAll<HTMLButtonElement>('[data-emote]')];
+      expect(tombolPesan.every((b) => b.disabled)).toBe(true);
+      (baki()!.querySelector('[data-emote="GG"]') as HTMLElement).click();
+      expect(emote()).toEqual([{ t: 'emote', isi: '😂' }]);
+      vi.advanceTimersByTime(JEDA_KIRIM_OBROLAN_MS + 50);
+      expect(tombolPesan.every((b) => !b.disabled)).toBe(true);
+      (baki()!.querySelector('[data-emote="GG"]') as HTMLElement).click();
+      expect(emote()).toEqual([
+        { t: 'emote', isi: '😂' },
+        { t: 'emote', isi: 'GG' },
+      ]);
+      // Kiriman dari tombol 😀 juga menahan isian lembar obrolan (satu jeda, satu simpanan Obrolan).
+      (meja.akar.querySelector('[data-a=obrolan]') as HTMLElement).click();
+      const form = meja.akar.querySelector<HTMLFormElement>('.obrolan-tulis')!;
+      form.querySelector('input')!.value = 'halo';
+      form.requestSubmit();
+      expect(emote()).toHaveLength(2);
+      expect(pesanToast()).toContain(TEKS_OBROLAN.pelan);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sambungan belum siap: tidak terkirim, alasan yang sama dengan obrolan, baki tetap terbuka', () => {
+    meja = siapkan({ jenis: 'online', statusKoneksi: () => 'terputus', nomorSambungan: () => 1 });
+    tombol()!.click();
+    (baki()!.querySelector('[data-emote="Awas!"]') as HTMLElement).click();
+    expect(emote()).toEqual([]);
+    expect(pesanToast()).toContain(TEKS_KONEKSI.nyambung);
+    expect(baki()).not.toBeNull();
+  });
+
+  it('ditutup: ketuk di luar, Escape (fokus kembali), tombolnya lagi; pintasan meja mati selama terbuka', () => {
+    meja = siapkan();
+    tombol()!.click();
+    // Ketuk di dalam baki tidak menutup.
+    baki()!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(baki()).not.toBeNull();
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(baki()).toBeNull();
+
+    tombol()!.click();
+    // Huruf pintasan (A = ambil deck) tidak menjalankan aksi selagi baki terbuka.
+    tekan('a');
+    expect(meja.aksi).toEqual([]);
+    tekan('Escape');
+    expect(baki()).toBeNull();
+    expect(document.activeElement).toBe(tombol());
+
+    tombol()!.click();
+    tombol()!.click();
+    expect(baki()).toBeNull();
+  });
+
+  it('Back (main.ts → tutupObrolanTerbuka) menutup baki dulu, meja tidak ditinggalkan', () => {
+    meja = siapkan();
+    tombol()!.click();
+    expect(meja.kontrol.tutupObrolanTerbuka()).toBe(true);
+    expect(baki()).toBeNull();
+    expect(meja.kontrol.tutupObrolanTerbuka()).toBe(false);
+  });
+
+  it('jendela terbuka (#ui inert): baki ditutup dan tidak bisa dibuka selama itu', async () => {
+    meja = siapkan();
+    meja.akar.id = 'ui';
+    try {
+      tombol()!.click();
+      bukaModal('<h2>Joker</h2><button type="button">OK</button>');
+      expect(meja.akar.inert).toBe(true);
+      // Langsung lewat MutationObserver (atribut inert di #ui).
+      await tunggu();
+      expect(baki()).toBeNull();
+      tombol()!.click();
+      expect(baki()).toBeNull();
+      tutupModal();
+      tombol()!.click();
+      expect(baki()).not.toBeNull();
+    } finally {
+      meja.akar.removeAttribute('id');
+    }
+  });
+
+  it('lembar obrolan dibuka (juga lewat "Buka obrolan" di baki): baki ditutup, tombol 😀 inert di bawah lembar', () => {
+    meja = siapkan();
+    tombol()!.click();
+    (baki()!.querySelector('[data-buka-obrolan]') as HTMLElement).click();
+    expect(baki()).toBeNull();
+    expect(meja.akar.querySelector('.lembar-obrolan')).not.toBeNull();
+    expect(tombol()!.inert).toBe(true);
+    meja.kontrol.tutupObrolanTerbuka();
+    expect(tombol()!.inert).toBe(false);
+  });
+
+  it('keluar meja (hancurkan): tombol dan baki ikut hilang, pendengar dilepas', () => {
+    meja = siapkan();
+    tombol()!.click();
+    const akar = meja.akar;
+    meja.kontrol.hancurkan();
+    expect(akar.querySelector('.tombol-cepat')).toBeNull();
+    expect(akar.querySelector('.baki-cepat')).toBeNull();
+    // Ketuk sesudahnya tidak melempar galat.
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    akar.remove();
+    meja = null;
   });
 });
