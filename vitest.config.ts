@@ -25,6 +25,8 @@ export default defineConfig({
     pool: 'forks',
     // Batasi paralelisme: host 24 CPU tapi quota dockerapp 8 CPU; 23 worker berebut CPU -> test timeout.
     maxWorkers: 4,
+    // Test berat bisa lewat 5 detik saat CPU host berbagi; beri ruang 15 detik.
+    testTimeout: 15_000,
     execArgv: matikanWebStorageNode,
   },
 });
