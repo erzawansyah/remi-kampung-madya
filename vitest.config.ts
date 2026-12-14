@@ -23,6 +23,8 @@ export default defineConfig({
     // Vitest 4: `poolOptions` sudah dihapus; execArgv ada di level `test`. Pool `forks` (child process)
     // ditulis eksplisit karena flag Node di atas hanya pasti berlaku di proses anak, bukan worker thread.
     pool: 'forks',
+    // Batasi paralelisme: host 24 CPU tapi quota dockerapp 8 CPU; 23 worker berebut CPU -> test timeout.
+    maxWorkers: 4,
     execArgv: matikanWebStorageNode,
   },
 });
